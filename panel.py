@@ -66,6 +66,8 @@ class PanelController:
         self.lock = asyncio.Lock()
 
     def _is_admin(self, sender_id):
+        if sender_id is None:
+            return False
         admins = {int(x) for x in ((self.config.get("panel") or {}).get("admin_ids") or [])}
         return int(sender_id) in admins
 
@@ -305,6 +307,9 @@ class PanelController:
                 Button.inline(f"🔑 API: {tg_cfg.get('api_id') or 0}", b"kb:ask:api"),
             ],
             [
+                Button.inline("👤 مدیریت ادمین‌ها", b"kb:page:admins"),
+            ],
+            [
                 Button.inline(f"{_mark(game_cfg.get('auto_join_locks', True))} جوین خودکار قفل", b"kb:cfgt:locks"),
                 Button.inline(f"{_mark(game_cfg.get('mute_joined_channels', True))} میوت کانال‌ها", b"kb:cfgt:mute"),
             ],
@@ -354,6 +359,18 @@ class PanelController:
         buttons.append([Button.inline("🔄 بروزرسانی", f"kb:page:report:{page}".encode()), Button.inline("🔙 بازگشت", b"kb:page:main")])
         return "\n".join(lines), buttons
 
+    def _admins_view(self):
+        admins = [int(x) for x in ((self.config.get("panel") or {}).get("admin_ids") or [])]
+        lines = ["👤 **مدیریت ادمین‌های پنل**", "فقط آیدی‌های زیر به پنل دسترسی دارند:"]
+        buttons = []
+        for idx, aid in enumerate(admins):
+            lines.append(f"`{idx + 1}.` `{aid}`")
+            if len(admins) > 1:
+                buttons.append([Button.inline(f"🗑 حذف {aid}", f"kb:deladm:{aid}".encode())])
+        buttons.append([Button.inline("➕ افزودن ادمین", b"kb:ask:add_admin")])
+        buttons.append([Button.inline("🔙 بازگشت", b"kb:page:cfg")])
+        return "\n".join(lines), buttons
+
     def render(self, page, arg=0):
         if page == "main":
             return self._main_view()
@@ -369,11 +386,15 @@ class PanelController:
             return self._accs_view(arg)
         if page == "cfg":
             return self._cfg_view()
+        if page == "admins":
+            return self._admins_view()
         if page == "report":
             return self._report_view(arg)
         return self._main_view()
 
     async def handle_callback(self, event):
+        if not getattr(event, "is_private", True):
+            return
         if not self._is_admin(event.sender_id):
             await event.answer("دسترسی ندارید.", alert=True)
             return
@@ -551,6 +572,18 @@ class PanelController:
             await event.answer("حذف شد")
             return
 
+        if cmd == "deladm":
+            target_id = int(parts[2])
+            admins = [int(x) for x in (_get_nested(self.config, ("panel", "admin_ids"), []) or [])]
+            if len(admins) > 1 and target_id in admins and target_id != int(event.sender_id):
+                admins = [x for x in admins if x != target_id]
+                _set_nested(self.config, ("panel", "admin_ids"), admins)
+                self._save()
+            text, btns = self.render("admins")
+            await self._safe_edit(event, text, btns)
+            await event.answer("حذف شد")
+            return
+
         if cmd == "ask":
             kind = parts[2]
             prompts = {
@@ -561,12 +594,15 @@ class PanelController:
                 "wd_min": "💎 حداقل الماس برای برداشت را بفرستید (مثلاً `500`):",
                 "upload_session": "📤 فایل `.session` تلگرام را همینجا بفرستید:",
                 "add_acc": "➕ مسیر سشن (و در صورت نیاز پروکسی با `|`) را بفرستید:\nمثال: `./sessions/acc1.session | socks5://user:pass@ip:port`",
+                "add_admin": "👤 آیدی عددی تلگرام ادمین جدید را بفرستید:",
             }
             self.pending[event.sender_id] = kind
             await self._safe_edit(event, prompts.get(kind, "مقدار جدید را بفرستید:"), [[Button.inline("❌ لغو", b"kb:cancel")]])
             await event.answer()
 
     async def handle_message(self, event):
+        if not getattr(event, "is_private", True):
+            return
         if not self._is_admin(event.sender_id):
             return
 
@@ -635,6 +671,16 @@ class PanelController:
             accs.append(entry)
             _set_nested(self.config, ("runner", "accounts"), accs)
             back_page = "accs"
+        elif kind == "add_admin":
+            if not text.isdigit():
+                await event.respond("⚠️ آیدی عددی معتبر بفرستید.", buttons=[[Button.inline("❌ لغو", b"kb:cancel")]])
+                return
+            aid = int(text)
+            admins = [int(x) for x in (_get_nested(self.config, ("panel", "admin_ids"), []) or [])]
+            if aid not in admins:
+                admins.append(aid)
+                _set_nested(self.config, ("panel", "admin_ids"), admins)
+            back_page = "admins"
 
         self._save()
         self.pending.pop(event.sender_id, None)
