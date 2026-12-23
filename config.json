@@ -1,0 +1,96 @@
+{
+  "telegram": {
+    "api_id": 0,
+    "api_hash": "",
+    "bot_username": "KabosuChartBot",
+    "start_param": "",
+    "platform": "android"
+  },
+  "game": {
+    "base_url": "https://testgame.arvisping.xyz",
+    "timeout_sec": 20,
+    "auto_join_locks": true,
+    "mute_joined_channels": true
+  },
+  "runner": {
+    "sessions_dir": "./sessions",
+    "accounts": [],
+    "concurrency": 3,
+    "action_delay_sec": [0.35, 0.85],
+    "account_delay_sec": [1.0, 2.5],
+    "loop_enabled": false,
+    "loop_interval_sec": 1800,
+    "save_report": true,
+    "reports_dir": "./reports"
+  },
+  "features": {
+    "welcome": true,
+    "daily_claim": true,
+    "lagoon_claim": true,
+    "apology_boost": false,
+    "explore_chests": true,
+    "collect_encounter": true,
+    "encounter_trade_wood": true,
+    "collect_all": true,
+    "min_collect_amount": 1,
+    "collect_diving": true,
+    "collect_regions": true,
+    "exchange_ores": true,
+    "claim_tasks": true,
+    "run_campaigns": true,
+    "claim_sponsor_bonus": true,
+    "wheel": {
+      "free": true,
+      "paid": false,
+      "min_gold_reserve": 2000
+    },
+    "workers": {
+      "enabled": true,
+      "default_job": "dive",
+      "keep_farmers": 0,
+      "keep_woodcutters": 0,
+      "keep_builders": 0,
+      "keep_sailors": 0,
+      "prefer_mines_over_dive": true,
+      "mine_priority": ["diamond", "crystal", "ruby"]
+    },
+    "buildings": {
+      "enabled": true,
+      "priority": ["house", "farm", "shop", "sea"],
+      "build_mines": true,
+      "mine_priority": ["diamond", "crystal", "ruby"],
+      "max_levels": {
+        "house": 50,
+        "farm": 5,
+        "shop": 5,
+        "sea": 5,
+        "ruby": 5,
+        "crystal": 5,
+        "diamond": 5
+      },
+      "min_gold_reserve": 0,
+      "min_wood_reserve": 0
+    },
+    "boost": {
+      "enabled": true,
+      "only_if_volcano_or_mine_active": true,
+      "min_gold_reserve": 1200,
+      "min_wood_reserve": 800
+    },
+    "voyages": {
+      "enabled": false,
+      "auto_return_finished": true,
+      "preferred_ships": [0],
+      "only_if_better_than_dive": true,
+      "respect_daily_cap": true,
+      "daily_diamond_cap": 16
+    },
+    "withdraw": {
+      "enabled": false,
+      "product_id": 2,
+      "min_diamonds": 500,
+      "method": "ourbit",
+      "target": ""
+    }
+  }
+}
