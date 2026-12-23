@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from api import KabosuApiClient, KabosuApiError
+from panel import run_panel_bot
 from strategy import run_account_strategy
 from tg_client import create_client, get_webapp_init_data, join_telegram_url
 
@@ -16,6 +17,13 @@ from tg_client import create_client, get_webapp_init_data, join_telegram_url
 def load_config(path):
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def save_config(path, config):
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(config, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
 
 
 def resolve_accounts(config, single_session=None):
@@ -141,11 +149,12 @@ async def process_account(acc, config, sem):
                     pass
 
 
-async def run_once(config, single_session=None):
+async def run_once(config, single_session=None, return_summary=False):
     accounts = resolve_accounts(config, single_session=single_session)
     if not accounts:
-        print(json.dumps({"ok": False, "error": "no accounts configured"}, ensure_ascii=False))
-        return []
+        summary = {"total": 0, "succeeded": 0, "failed": 0, "duration_sec": 0, "results": [], "error": "no accounts configured"}
+        print(json.dumps(summary, ensure_ascii=False))
+        return summary if return_summary else []
 
     runner = config.get("runner") or {}
     conc = max(1, int(runner.get("concurrency", 3)))
@@ -168,7 +177,7 @@ async def run_once(config, single_session=None):
         with open(rpath, "w", encoding="utf-8") as f:
             json.dump(summary, f, ensure_ascii=False, indent=2)
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
-    return results
+    return summary if return_summary else results
 
 
 async def main():
@@ -176,9 +185,17 @@ async def main():
     parser.add_argument("--config", default="config.json")
     parser.add_argument("--session", default=None)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--panel", action="store_true")
     args = parser.parse_args()
 
     config = load_config(args.config)
+    panel_cfg = config.get("panel") or {}
+    use_panel = args.panel or (bool(panel_cfg.get("enabled")) and not args.once and not args.session)
+
+    if use_panel:
+        await run_panel_bot(args.config, config, save_config, resolve_accounts, run_once)
+        return
+
     runner = config.get("runner") or {}
     loop_enabled = bool(runner.get("loop_enabled", False)) and not args.once
     interval = max(30, int(runner.get("loop_interval_sec", 1800)))

@@ -6,6 +6,13 @@
     "start_param": "",
     "platform": "android"
   },
+  "panel": {
+    "enabled": false,
+    "bot_token": "",
+    "session_name": "panel_bot",
+    "admin_ids": [],
+    "command_triggers": ["/panel", "/start", "پنل"]
+  },
   "game": {
     "base_url": "https://testgame.arvisping.xyz",
     "timeout_sec": 20,
